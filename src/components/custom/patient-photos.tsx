@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/custom/confirm-dialog"
 import { PhotoImage } from "@/components/custom/photo-image"
 import { PhotoViewer } from "@/components/custom/photo-viewer"
 import { usePatientPhotos } from "@/hooks/usePatientPhotos"
-import { formatLongDate } from "@/lib/clinic-data"
+import { formatCompactDate, formatLongDate } from "@/lib/clinic-data"
 import {
   MAX_PATIENT_PHOTOS,
   MAX_PHOTO_MB,
@@ -116,37 +116,47 @@ export function PatientPhotos({ patientId }: { patientId: number }) {
     content = (
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {photos.map((photo, index) => (
-          <li
-            key={photo.name}
-            className="group relative aspect-square overflow-hidden rounded-lg border border-border/70 bg-muted"
-          >
-            <button
-              type="button"
-              onClick={() => setViewerIndex(index)}
-              aria-label={`Ver imagen ${index + 1} de ${photos.length}`}
-              className="size-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-            >
-              <PhotoImage url={photo.url} alt="" className="size-full object-cover" />
-            </button>
+          <li key={photo.name} className="flex flex-col gap-1.5">
+            <div className="group relative aspect-square overflow-hidden rounded-lg border border-border/70 bg-muted">
+              <button
+                type="button"
+                onClick={() => setViewerIndex(index)}
+                aria-label={`Ver imagen ${index + 1} de ${photos.length}${photo.uploadedAt ? `, subida el ${formatLongDate(photo.uploadedAt)}` : ""}`}
+                className="size-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              >
+                <PhotoImage url={photo.url} alt="" className="size-full object-cover" />
+              </button>
 
-            <ConfirmDialog
-              trigger={
-                <button
-                  type="button"
-                  disabled={isDeleting}
-                  aria-label={`Eliminar imagen ${index + 1}`}
-                  className={DELETE_BUTTON}
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              }
-              title="¿Eliminar esta imagen?"
-              description={`Imagen ${index + 1} de ${photos.length}${photo.uploadedAt ? `, subida el ${formatLongDate(photo.uploadedAt)}` : ""}. La acción no se puede deshacer.`}
-              confirmLabel="Eliminar imagen"
-              successMessage="La imagen se eliminó."
-              cancelMessage="Se canceló la eliminación de la imagen."
-              onConfirm={() => deletePhoto(photo.name)}
-            />
+              <ConfirmDialog
+                trigger={
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    aria-label={`Eliminar imagen ${index + 1}`}
+                    className={DELETE_BUTTON}
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                }
+                title="¿Eliminar esta imagen?"
+                description={`Imagen ${index + 1} de ${photos.length}${photo.uploadedAt ? `, subida el ${formatLongDate(photo.uploadedAt)}` : ""}. La acción no se puede deshacer.`}
+                confirmLabel="Eliminar imagen"
+                successMessage="La imagen se eliminó."
+                cancelMessage="Se canceló la eliminación de la imagen."
+                onConfirm={() => deletePhoto(photo.name)}
+              />
+            </div>
+            {photo.uploadedAt && (
+              <p
+                title={`Subida el ${formatLongDate(photo.uploadedAt)}`}
+                className="text-xs text-muted-foreground tabular-nums"
+              >
+                Subida el{" "}
+                <time dateTime={photo.uploadedAt}>
+                  {formatCompactDate(photo.uploadedAt)}
+                </time>
+              </p>
+            )}
           </li>
         ))}
       </ul>
