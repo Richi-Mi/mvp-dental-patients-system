@@ -53,6 +53,8 @@ export type PacienteDTO = {
   medico?: UsuarioDTO | null
   tratamientos?: TratamientoDTO[]
   proximasCitas?: CitaDTO[]
+  /** Solo en `GET /pacientes/:id`; de la más reciente a la más antigua. */
+  citasAnteriores?: CitaDTO[]
   /** Solo en `GET /pacientes/:id`; `null` si el paciente no tiene historial. */
   historialClinico?: HistorialClinicoDTO | null
 }

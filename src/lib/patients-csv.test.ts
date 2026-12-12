@@ -19,6 +19,7 @@ const PACIENTE: Patient = {
   createdAt: "2026-09-16",
   treatments: [],
   upcoming: [],
+  past: [],
   clinicalHistory: null,
 }
 

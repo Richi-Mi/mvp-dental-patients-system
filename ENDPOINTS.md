@@ -88,6 +88,7 @@ Formas de salida más comunes (ya sin `password` y con relaciones aplanadas). Lo
   medico?: Usuario | null,          // solo si la ruta carga la relación
   tratamientos?: Tratamiento[],     // solo en GET /pacientes/:id y tras PUT con `tratamientos`
   proximasCitas?: Cita[],           // solo en GET /pacientes/:id
+  citasAnteriores?: Cita[],         // solo en GET /pacientes/:id
   historialClinico?: HistorialClinico | null // solo en GET /pacientes/:id; null si no tiene
 }
 ```
@@ -358,10 +359,12 @@ Obtiene un paciente activo, su lista de tratamientos y sus próximas citas.
   "medico": { "correo": "medico@gmail.com", "...": "..." },
   "tratamientos": [ { "id": "1-2026-09-10", "nombre": "Limpieza", "costo": 500, "cuenta": 0, "fecha": "2026-09-10", "id_paciente": 1 } ],
   "proximasCitas": [ { "id": "medico@gmail.com_2026-09-15T15:00:00.000Z", "fecha_cita": "2026-09-15T15:00:00.000Z", "horaFin": "10:00", "motivo": "Revisión", "estatus": "confirmada" } ],
+  "citasAnteriores": [ { "id": "medico@gmail.com_2026-08-20T16:00:00.000Z", "fecha_cita": "2026-08-20T16:00:00.000Z", "horaFin": "11:00", "motivo": "Limpieza", "estatus": "completada" } ],
   "historialClinico": { "id_paciente": 1, "historial": { "pregunta_1": "No", "pregunta_2": null, "...": "...", "pregunta_10": null } }
 }
 ```
 - `proximasCitas` son las citas del paciente (de cualquier médico) con `fecha_cita >= ahora`, ordenadas ascendentemente.
+- `citasAnteriores` son las demás citas del paciente (de cualquier médico, con cualquier estatus) con `fecha_cita < ahora`, de la más reciente a la más antigua.
 - `historialClinico` siempre viene: es `null` si el paciente todavía no tiene historial clínico. Es la única forma de consultarlo (no hay `GET /historial`).
 - **Errores:** `404` si el paciente no existe o está inactivo (`isActive: false`).
 

@@ -55,6 +55,8 @@ export type Patient = {
   treatments: Treatment[]
   /** Only populated by `GET /pacientes/:id`. */
   upcoming: Appointment[]
+  /** Only populated by `GET /pacientes/:id`; la más reciente primero. */
+  past: Appointment[]
   /**
    * Only populated by `GET /pacientes/:id`; `null` = el paciente no tiene
    * historial clínico.

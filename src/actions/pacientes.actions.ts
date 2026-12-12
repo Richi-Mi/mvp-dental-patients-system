@@ -24,7 +24,7 @@ export async function listPatients(
   return data.map(toPatient)
 }
 
-/** `GET /pacientes/:id` — incluye `tratamientos` y `proximasCitas`. */
+/** `GET /pacientes/:id` — incluye `tratamientos`, `proximasCitas` y `citasAnteriores`. */
 export async function getPatient(id: number): Promise<Patient> {
   const { data } = await api.get<PacienteDTO>(ENDPOINTS.pacientes.byId(id))
   return toPatient(data)

@@ -257,6 +257,7 @@ export function toPatient(dto: PacienteDTO): Patient {
     createdAt: toLocalISODate(dto.fecha_creacion),
     treatments: (dto.tratamientos ?? []).map(toTreatment),
     upcoming: (dto.proximasCitas ?? []).map(toAppointment),
+    past: (dto.citasAnteriores ?? []).map(toAppointment),
     clinicalHistory: dto.historialClinico
       ? toClinicalHistory(dto.historialClinico)
       : null,

@@ -22,6 +22,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Separator } from "@/components/ui/separator"
+import { AppointmentHistory } from "@/components/custom/appointment-history"
 import { AppointmentReminderButtons } from "@/components/custom/appointment-reminder-buttons"
 import { ClinicalHistoryDialog } from "@/components/custom/clinical-history-dialog"
 import { ConfirmDialog } from "@/components/custom/confirm-dialog"
@@ -64,6 +65,7 @@ export function PatientDetailView() {
     patient,
     treatments,
     nextAppointment,
+    pastAppointments,
     isLoading,
     error,
     saveTreatments,
@@ -200,6 +202,14 @@ export function PatientDetailView() {
         onSave={saveTreatments}
         isSaving={isSavingTreatments}
         saveError={saveTreatmentsError}
+      />
+
+      {/* `key`: al cambiar de paciente vuelve a mostrar solo las más recientes.
+          Distinta de la de `PatientPhotos`: dos hermanos con la misma key
+          hacen que React deje copias viejas en el DOM al cambiar de paciente. */}
+      <AppointmentHistory
+        key={`historial-${patient.id}`}
+        appointments={pastAppointments}
       />
 
       {/* `key`: al cambiar de paciente se reinicia (visor cerrado, sin selección). */}

@@ -18,6 +18,7 @@ function paciente(id: number, name: string, extra: Partial<Patient> = {}): Patie
     createdAt: "2026-09-16",
     treatments: [],
     upcoming: [],
+    past: [],
     clinicalHistory: null,
     ...extra,
   }

@@ -175,8 +175,8 @@ export function usePatients() {
 }
 
 /**
- * Expediente completo (`GET /pacientes/:id`): incluye `tratamientos` y
- * `proximasCitas`.
+ * Expediente completo (`GET /pacientes/:id`): incluye `tratamientos`,
+ * `proximasCitas` y `citasAnteriores`.
  *
  * `PUT /pacientes/:id` **reemplaza** la lista de tratamientos completa, así
  * que las mutaciones de tratamientos parten siempre de la lista actual.
@@ -249,6 +249,7 @@ export function usePatient(id: number | undefined) {
     treatments: patient?.treatments ?? [],
     upcoming: patient?.upcoming ?? [],
     nextAppointment: patient?.upcoming?.[0],
+    pastAppointments: patient?.past ?? [],
     isLoading: detailQuery.isLoading,
     isFetching: detailQuery.isFetching,
     error: isNetworkError(detailQuery.error) ? undefined : detailQuery.error,

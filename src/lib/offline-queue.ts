@@ -380,6 +380,7 @@ export function patientFromCreate(
     createdAt: createdAt ? toLocalISODate(createdAt) : todayISO(),
     treatments: [],
     upcoming: [],
+    past: [],
     clinicalHistory: null,
   }
 }
@@ -582,6 +583,28 @@ function isUpcoming(appointment: Appointment, now: Date): boolean {
   return new Date(toISODateTime(appointment.date, appointment.time)) >= now
 }
 
+function allAppointments(patient: Patient): Appointment[] {
+  return [...patient.upcoming, ...patient.past]
+}
+
+/**
+ * Reparte las citas del expediente como el backend: `upcoming` (de la más
+ * próxima en adelante) y `past` (de la más reciente a la más antigua). Un
+ * cambio puede mover una cita de una lista a la otra.
+ */
+function splitAppointments(
+  patient: Patient,
+  appointments: Appointment[],
+  now: Date,
+): Patient {
+  const sorted = [...appointments].sort(byDateTime)
+  return {
+    ...patient,
+    upcoming: sorted.filter((a) => isUpcoming(a, now)),
+    past: sorted.filter((a) => !isUpcoming(a, now)).reverse(),
+  }
+}
+
 /**
  * Expediente (`GET /pacientes/:id`) con los cambios pendientes. Un paciente
  * creado sin conexión sale de su alta; `undefined` si se dio de baja.
@@ -620,26 +643,30 @@ export function applyToPatient(
       case "cita.create": {
         if (!result || op.input.patientId !== patientId) break
         const created = { ...appointmentFromCreate(op), patientName: result.name }
-        const upcoming = result.upcoming.filter((a) => a.id !== created.id)
-        if (isUpcoming(created, now)) upcoming.push(created)
-        result = { ...result, upcoming: upcoming.sort(byDateTime) }
+        result = splitAppointments(
+          result,
+          [...allAppointments(result).filter((a) => a.id !== created.id), created],
+          now,
+        )
         break
       }
-      case "cita.update":
-        if (!result || !result.upcoming.some((a) => a.id === op.citaId)) break
-        result = {
-          ...result,
-          upcoming: result.upcoming
-            .map((a) => (a.id === op.citaId ? applyAppointmentChanges(a, op.input) : a))
-            .filter((a) => isUpcoming(a, now))
-            .sort(byDateTime),
-        }
+      case "cita.update": {
+        if (!result) break
+        const all = allAppointments(result)
+        if (!all.some((a) => a.id === op.citaId)) break
+        result = splitAppointments(
+          result,
+          all.map((a) => (a.id === op.citaId ? applyAppointmentChanges(a, op.input) : a)),
+          now,
+        )
         break
+      }
       case "cita.delete":
         if (!result) break
         result = {
           ...result,
           upcoming: result.upcoming.filter((a) => a.id !== op.citaId),
+          past: result.past.filter((a) => a.id !== op.citaId),
         }
         break
     }

@@ -52,6 +52,7 @@ const PATIENT: Patient = {
   createdAt: "2026-09-01",
   treatments: [],
   upcoming: [],
+  past: [],
   clinicalHistory: null,
 }
 
@@ -648,6 +649,73 @@ describe("applyToPatient", () => {
 
     const patient = applyToPatient(PATIENT, 1, [future, past], NOW)
     expect(patient?.upcoming.map((a) => a.id)).toEqual(["f1"])
+    expect(patient?.past.map((a) => a.id)).toEqual(["p1"])
+  })
+
+  describe("citas anteriores", () => {
+    const cita = (id: string, date: string): Appointment => ({
+      id,
+      patientId: 1,
+      patientName: "Ana López",
+      date,
+      time: "10:00",
+      endTime: "11:00",
+      status: "confirmada",
+      motivo: "",
+    })
+    const withPast: Patient = {
+      ...PATIENT,
+      past: [cita("reciente", "2026-09-10"), cita("antigua", "2026-08-01")],
+    }
+
+    test("un cambio de estatus en cola se ve en la cita anterior", () => {
+      const update = pending({
+        type: "cita.update",
+        citaId: "antigua",
+        input: { status: "completada" },
+        subject: "Ana",
+      })
+
+      const patient = applyToPatient(withPast, 1, [update], NOW)
+      expect(patient?.past.map((a) => [a.id, a.status])).toEqual([
+        ["reciente", "confirmada"],
+        ["antigua", "completada"],
+      ])
+    })
+
+    test("mover una cita anterior al futuro la pasa a próximas citas", () => {
+      const update = pending({
+        type: "cita.update",
+        citaId: "antigua",
+        input: { date: "2026-09-25" },
+        subject: "Ana",
+      })
+
+      const patient = applyToPatient(withPast, 1, [update], NOW)
+      expect(patient?.upcoming.map((a) => a.id)).toEqual(["antigua"])
+      expect(patient?.past.map((a) => a.id)).toEqual(["reciente"])
+    })
+
+    test("una cita anterior nueva se ordena de la más reciente a la más antigua", () => {
+      const created = pending({
+        type: "cita.create",
+        citaId: "media",
+        medicoCorreo: OWNER,
+        viaMedico: false,
+        input: { patientId: 1, date: "2026-09-01", time: "10:00", endTime: "11:00", status: "completada", motivo: "" },
+        subject: "Ana",
+      })
+
+      const patient = applyToPatient(withPast, 1, [created], NOW)
+      expect(patient?.past.map((a) => a.id)).toEqual(["reciente", "media", "antigua"])
+    })
+
+    test("eliminar una cita anterior la quita del historial", () => {
+      const removed = pending({ type: "cita.delete", citaId: "reciente", subject: "Ana" })
+
+      const patient = applyToPatient(withPast, 1, [removed], NOW)
+      expect(patient?.past.map((a) => a.id)).toEqual(["antigua"])
+    })
   })
 
   test("el historial clínico se combina sobre el actual", () => {
