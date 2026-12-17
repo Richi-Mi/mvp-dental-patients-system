@@ -4,6 +4,7 @@ import * as React from "react"
 import { Link } from "react-router"
 import {
   CalendarCheck2,
+  CalendarDays,
   CalendarX2,
   ChevronLeft,
   ChevronRight,
@@ -36,6 +37,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select"
+import { DatePicker } from "@/components/custom/calendar"
 import { ConfirmDialog } from "@/components/custom/confirm-dialog"
 import { NewAppointmentDialog } from "@/components/custom/new-appointment-dialog"
 import { SyncButton } from "@/components/custom/sync-button"
@@ -50,7 +52,7 @@ import {
   closedDaysLabel,
   dayOfMonth,
   defaultEndTime,
-  formatDayName,
+  formatCompactDate,
   formatLongDate,
   formatTimeRange,
   formatWeekRange,
@@ -317,9 +319,12 @@ export function AgendaView() {
             className="min-w-0 flex-1 sm:min-w-56 sm:flex-none"
             title={isMobile ? "Ir a hoy" : "Ir a la semana actual"}
           >
-            {isMobile && selectedDay
-              ? `${formatDayName(selectedDay.date)}, ${formatLongDate(selectedDay.date)}`
-              : formatWeekRange(year, week)}
+            {/* En teléfono la fecha va corta: comparte la fila con tres botones. */}
+            <span className="truncate">
+              {isMobile && selectedDay
+                ? `${shortDayName(selectedDay.date)}, ${formatCompactDate(selectedDay.date)}`
+                : formatWeekRange(year, week)}
+            </span>
           </Button>
           <Button
             variant="outline"
@@ -331,6 +336,20 @@ export function AgendaView() {
           >
             <ChevronRight />
           </Button>
+          {/* Saltar a cualquier día. Los inactivos también se pueden elegir:
+              aquí solo se consulta la agenda, y conservan sus citas. */}
+          {isMobile && selectedDay && (
+            <DatePicker
+              value={selectedDay.date}
+              onChange={selectDay}
+              align="end"
+              trigger={
+                <Button variant="outline" size="icon" aria-label="Elegir día">
+                  <CalendarDays />
+                </Button>
+              }
+            />
+          )}
         </div>
       </div>
 
@@ -371,6 +390,7 @@ export function AgendaView() {
               onEdit={newAppointment.editAppointment}
               onDelete={deleteAppointment}
               onStatusChange={changeStatus}
+              onSchedule={scheduleAt}
             />
           ) : (
             <WeekSchedule
@@ -441,6 +461,10 @@ type DayMenuActions = {
   /** Se está guardando un cambio de día: el menú se deshabilita mientras tanto. */
   isSavingDay: boolean
 }
+
+/** Nombre accesible del botón "+" de una hora libre. */
+const scheduleLabel = (date: string, hour: number) =>
+  `Agendar cita el ${formatLongDate(date)} a las ${hourLabel(hour)}`
 
 /** Etiqueta de la fila de las citas que caen fuera del horario de atención. */
 const OUT_OF_HOURS_LABEL = "Fuera"
@@ -636,12 +660,12 @@ function DayColumn({
           {!busy[row] && !day.isInactive && (
             // Una hora libre agenda ahí (en un día inactivo no se agenda).
             // Se esconde por debajo de `lg`: sin hover, una zona invisible
-            // que abre un diálogo se toca sin querer, y ahí ya está el botón
-            // flotante "Nueva cita".
+            // que abre un diálogo se toca sin querer; en tablet está el botón
+            // "Nueva cita" y en teléfono, los botones de `DaySchedule`.
             <button
               type="button"
               onClick={() => onSchedule(hour)}
-              aria-label={`Agendar cita el ${formatLongDate(day.date)} a las ${hourLabel(hour)}`}
+              aria-label={scheduleLabel(day.date, hour)}
               className="flex size-full min-h-6 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-primary/5 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:hidden"
             >
               <Plus className="size-4" />
@@ -778,19 +802,22 @@ function DayHeader({
 
 /**
  * Mismo horario en teléfono: un solo día (`?day=`) en una columna, con la hora
- * a la izquierda de cada bloque. Los bloques vacíos se quedan a la vista para
- * que se lea de un vistazo qué horas están libres y cuáles siguen ocupadas por
- * una cita que empezó antes.
+ * a la izquierda de cada bloque. Las horas libres son botones "+" para agendar
+ * ahí, siempre visibles porque no hay hover; las que siguen ocupadas por una
+ * cita que empezó antes, o son de un día inactivo, lo dicen con texto.
  */
 function DaySchedule({
   day,
   hours,
   dayMenu,
+  onSchedule,
   ...actions
 }: AppointmentActions & {
   day: AgendaDay
   hours: WorkingHours
   dayMenu: DayMenuActions
+  /** Agenda una cita nueva en una hora libre del día. */
+  onSchedule: (date: string, hour: number) => void
 }) {
   const { slots, busy, outOfHours } = layoutDay(day.items, hours)
 
@@ -816,6 +843,8 @@ function DaySchedule({
           items={slot.items}
           busy={busy[row]}
           inactive={day.isInactive}
+          scheduleLabel={scheduleLabel(day.date, slot.hour)}
+          onSchedule={() => onSchedule(day.date, slot.hour)}
           {...actions}
         />
       ))}
@@ -839,6 +868,8 @@ function HourBlock({
   items,
   busy = false,
   inactive = false,
+  scheduleLabel,
+  onSchedule,
   ...actions
 }: AppointmentActions & {
   label: string
@@ -848,6 +879,10 @@ function HourBlock({
   busy?: boolean
   /** La hora es de un día inactivo: no está libre para agendar. */
   inactive?: boolean
+  /** Nombre accesible del botón de `onSchedule`. */
+  scheduleLabel?: string
+  /** Agenda en esta hora; solo se ofrece si está libre. */
+  onSchedule?: () => void
 }) {
   return (
     <section className="flex items-stretch gap-3 px-3 py-2">
@@ -858,14 +893,23 @@ function HourBlock({
         {label}
       </h2>
       <div className="flex min-h-11 flex-1 flex-col justify-center gap-2">
-        {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground/60">
-            {busy ? "Ocupado" : inactive ? "Inactivo" : "Libre"}
-          </p>
-        ) : (
+        {items.length > 0 ? (
           items.map((appt) => (
             <AppointmentCard key={appt.id} appointment={appt} {...actions} />
           ))
+        ) : busy || inactive ? (
+          <p className="text-sm text-muted-foreground/60">
+            {busy ? "Ocupado" : "Inactivo"}
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={onSchedule}
+            aria-label={scheduleLabel}
+            className="flex min-h-11 w-full items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-primary/10 active:text-primary"
+          >
+            <Plus className="size-5" />
+          </button>
         )}
       </div>
     </section>

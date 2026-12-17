@@ -102,7 +102,7 @@ export function Calendar({
   )
 
   return (
-    <div className={cn("w-72 select-none max-lg:w-77", className)}>
+    <div className={cn("w-72 max-w-full select-none max-lg:w-77", className)}>
       <div className="flex items-center justify-between gap-2 px-1 pb-2">
         <Button
           type="button"
@@ -241,6 +241,14 @@ export type DatePickerProps = {
   toYear?: number
   /** Muestra "Borrar fecha" en el popover; al usarlo, `onChange("")`. */
   clearable?: boolean
+  /**
+   * Botón propio que abre el calendario en lugar del campo con la fecha
+   * (p. ej. el icono de la agenda en teléfono). Con él no aplican `id`,
+   * `className`, `placeholder`, `format`, `onKeyDown` ni los `aria-*`.
+   */
+  trigger?: React.ReactElement
+  /** Lado del botón con el que se alinea el calendario. */
+  align?: "start" | "center" | "end"
   className?: string
   "aria-describedby"?: string
   "aria-invalid"?: boolean
@@ -260,6 +268,8 @@ export function DatePicker({
   fromYear,
   toYear,
   clearable = false,
+  trigger,
+  align = "start",
   className,
   ...aria
 }: DatePickerProps) {
@@ -269,38 +279,42 @@ export function DatePicker({
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger
         render={
-          <button
-            id={id}
-            type="button"
-            onKeyDown={onKeyDown}
-            {...aria}
-            className={cn(
-              "flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-left text-sm shadow-xs transition-colors outline-none max-lg:h-11 max-sm:text-base",
-              "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-              "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
-              className,
-            )}
-          >
-            <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
-            <span className={cn("truncate", !value && "text-muted-foreground")}>
-              {value
-                ? format === "short"
-                  ? formatCompactDate(value)
-                  : formatLongDate(value)
-                : placeholder}
-            </span>
-          </button>
+          trigger ?? (
+            <button
+              id={id}
+              type="button"
+              onKeyDown={onKeyDown}
+              {...aria}
+              className={cn(
+                "flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-input bg-transparent px-3 text-left text-sm shadow-xs transition-colors outline-none max-lg:h-11 max-sm:text-base",
+                "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+                "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
+                className,
+              )}
+            >
+              <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
+              <span className={cn("truncate", !value && "text-muted-foreground")}>
+                {value
+                  ? format === "short"
+                    ? formatCompactDate(value)
+                    : formatLongDate(value)
+                  : placeholder}
+              </span>
+            </button>
+          )
         }
       />
       <PopoverPrimitive.Portal>
         {/* Por encima del diálogo de nueva cita, que se monta en z-50. */}
         <PopoverPrimitive.Positioner
           side="bottom"
-          align="start"
+          align={align}
           sideOffset={6}
           className="isolate z-60"
         >
-          <PopoverPrimitive.Popup className="z-60 rounded-xl border border-border/70 bg-popover p-3 text-popover-foreground shadow-md outline-none">
+          {/* Con la letra agrandada el calendario puede ser más ancho que un
+              teléfono: se encoge a lo que quepa. */}
+          <PopoverPrimitive.Popup className="z-60 max-w-(--available-width) rounded-xl border border-border/70 bg-popover p-3 text-popover-foreground shadow-md outline-none">
             <Calendar
               value={value}
               isDateDisabled={isDateDisabled}
