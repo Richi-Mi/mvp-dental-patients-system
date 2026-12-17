@@ -802,9 +802,10 @@ function DayHeader({
 
 /**
  * Mismo horario en teléfono: un solo día (`?day=`) en una columna, con la hora
- * a la izquierda de cada bloque. Las horas libres son botones "+" para agendar
- * ahí, siempre visibles porque no hay hover; las que siguen ocupadas por una
- * cita que empezó antes, o son de un día inactivo, lo dicen con texto.
+ * a la izquierda de cada bloque sin citas (las tarjetas ya dicen la suya). Las
+ * horas libres son botones "+" para agendar ahí, siempre visibles porque no hay
+ * hover; las que siguen ocupadas por una cita que empezó antes, o son de un día
+ * inactivo, lo dicen con texto.
  */
 function DaySchedule({
   day,
@@ -841,6 +842,7 @@ function DaySchedule({
           key={slot.hour}
           label={hourLabel(slot.hour)}
           items={slot.items}
+          hideLabel={slot.items.length > 0}
           busy={busy[row]}
           inactive={day.isInactive}
           scheduleLabel={scheduleLabel(day.date, slot.hour)}
@@ -866,6 +868,7 @@ function HourBlock({
   label,
   title,
   items,
+  hideLabel = false,
   busy = false,
   inactive = false,
   scheduleLabel,
@@ -875,6 +878,11 @@ function HourBlock({
   label: string
   title?: string
   items: Appointment[]
+  /**
+   * Con citas, la hora ya va en cada tarjeta: la de la izquierda se deja solo
+   * para lectores de pantalla y la tarjeta ocupa todo el ancho.
+   */
+  hideLabel?: boolean
   /** Sin citas propias, pero dentro de una que empezó antes. */
   busy?: boolean
   /** La hora es de un día inactivo: no está libre para agendar. */
@@ -888,7 +896,11 @@ function HourBlock({
     <section className="flex items-stretch gap-3 px-3 py-2">
       <h2
         title={title}
-        className="w-12 shrink-0 pt-2 text-sm font-medium tabular-nums text-muted-foreground"
+        className={
+          hideLabel
+            ? "sr-only"
+            : "w-12 shrink-0 pt-2 text-sm font-medium tabular-nums text-muted-foreground"
+        }
       >
         {label}
       </h2>
